@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; form-action 'self'">
+<meta name="theme-color" content="#0d1320">
+<meta name="description" content="Borderline: draw a country's outline from memory and get scored on how close you got.">
+<title>Borderline</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script src="vendor/topojson-client.min.js" defer></script>
+<script src="game.js" defer></script>
+</head>
+<body>
+<div id="app-root">
+
+  <!-- MENU -->
+  <section id="screen-menu" class="screen active" aria-labelledby="logo">
+    <div class="panel center">
+      <h1 id="logo" class="logo">Border<span>line</span></h1>
+      <p class="tagline">Draw a country from memory.<br>Get scored on the shape.</p>
+      <button id="btn-play" class="btn primary big" type="button" disabled>Loading map…</button>
+      <p id="load-error" class="error" hidden></p>
+      <p id="menu-best" class="muted small"></p>
+    </div>
+  </section>
+
+  <!-- SETUP -->
+  <section id="screen-setup" class="screen" aria-labelledby="setup-title">
+    <div class="panel scroll">
+      <h2 id="setup-title">Game setup</h2>
+
+      <div class="field">
+        <div class="label">Mode</div>
+        <div class="seg" data-setting="mode" role="group" aria-label="Mode">
+          <button type="button" data-value="classic">Classic</button>
+          <button type="button" data-value="onestroke">One Stroke</button>
+        </div>
+        <p id="hint-mode" class="hint"></p>
+      </div>
+
+      <div class="field">
+        <div class="label">Difficulty</div>
+        <div class="seg" data-setting="difficulty" role="group" aria-label="Difficulty">
+          <button type="button" data-value="easy">Easy</button>
+          <button type="button" data-value="medium">Medium</button>
+          <button type="button" data-value="hard">Hard</button>
+        </div>
+        <p id="hint-difficulty" class="hint"></p>
+      </div>
+
+      <div class="field">
+        <div class="label">Rounds</div>
+        <div class="seg" data-setting="rounds" role="group" aria-label="Rounds">
+          <button type="button" data-value="5">5</button>
+          <button type="button" data-value="10">10</button>
+          <button type="button" data-value="20">20</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="label">Players</div>
+        <div class="seg" data-setting="players" role="group" aria-label="Players">
+          <button type="button" data-value="1">1</button>
+          <button type="button" data-value="2">2</button>
+          <button type="button" data-value="3">3</button>
+          <button type="button" data-value="4">4</button>
+        </div>
+        <div id="player-names" class="names"></div>
+      </div>
+
+      <div class="row">
+        <button id="btn-setup-back" class="btn" type="button">Back</button>
+        <button id="btn-start" class="btn primary" type="button">Start</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- HANDOFF (between turns) -->
+  <section id="screen-handoff" class="screen" aria-labelledby="handoff-title">
+    <div class="panel center">
+      <p id="handoff-round" class="eyebrow"></p>
+      <h2 id="handoff-title"></h2>
+      <p class="callout">Draw <strong id="handoff-country"></strong></p>
+      <p class="badge">Mainland only · skip islands</p>
+      <p id="handoff-mode" class="hint"></p>
+      <button id="btn-ready" class="btn primary big" type="button">Ready</button>
+      <button id="btn-quit" class="btn ghost" type="button">Quit game</button>
+    </div>
+  </section>
+
+  <!-- PLAYING -->
+  <section id="screen-playing" class="screen play" aria-label="Drawing">
+    <header class="hud">
+      <div class="hud-meta"><span id="hud-player"></span><span id="hud-round"></span></div>
+      <div class="hud-country">Draw <strong id="hud-country"></strong> <span class="badge">mainland only</span></div>
+    </header>
+    <div id="canvas-wrap">
+      <canvas id="draw-canvas" aria-label="Drawing area"></canvas>
+      <p id="draw-hint" class="draw-hint"></p>
+    </div>
+    <footer class="controls">
+      <button id="btn-undo" class="btn" type="button">Undo</button>
+      <button id="btn-clear" class="btn" type="button">Clear</button>
+      <button id="btn-done" class="btn primary" type="button">Done</button>
+    </footer>
+  </section>
+
+  <!-- REVEAL -->
+  <section id="screen-reveal" class="screen play" aria-labelledby="reveal-country">
+    <header class="hud">
+      <div class="hud-meta"><span id="reveal-round"></span></div>
+      <div class="hud-country"><strong id="reveal-country"></strong> <span class="badge">mainland only</span></div>
+      <div class="legend"><span class="key you"></span>Drawing <span class="key real"></span>Real outline</div>
+    </header>
+    <div id="reveal-wrap"><div id="reveal-grid"></div></div>
+    <footer class="controls">
+      <button id="btn-next" class="btn primary" type="button">Next</button>
+    </footer>
+  </section>
+
+  <!-- RESULTS -->
+  <section id="screen-results" class="screen" aria-labelledby="results-title">
+    <div class="panel scroll center">
+      <h2 id="results-title">Results</h2>
+      <p id="results-meta" class="muted small"></p>
+      <ol id="results-list" class="results"></ol>
+      <p id="results-best" class="best"></p>
+      <div class="row">
+        <button id="btn-menu" class="btn" type="button">Menu</button>
+        <button id="btn-again" class="btn primary" type="button">Play again</button>
+      </div>
+    </div>
+  </section>
+
+</div>
+</body>
+</html>
