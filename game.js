@@ -399,8 +399,117 @@ function loadSettings() {
   };
 }
 
-function bestKey(s) { return `best:${s.mode}:${s.difficulty}:${s.rounds}`; }
 function comboLabel(s) { return `${MODE_LABELS[s.mode]} · ${DIFF_LABELS[s.difficulty]} · ${s.rounds} rounds`; }
+
+/* ---------- High scores: top 10 per mode + difficulty + rounds ---------- */
+const HIGHSCORE_LIMIT = 10;
+function scoresKey(s) { return `scores:${s.mode}:${s.difficulty}:${s.rounds}`; }
+
+function loadScores(s) {
+  let list = store.get(scoresKey(s), null);
+  if (!Array.isArray(list)) {
+    list = [];
+    // Carry over the single best score saved by the first version.
+    const legacy = store.get(`best:${s.mode}:${s.difficulty}:${s.rounds}`, null);
+    if (legacy && typeof legacy.score === 'number') {
+      list.push({ name: String(legacy.name || 'Player').slice(0, NAME_MAX), score: legacy.score, date: legacy.date || '', players: 1 });
+    }
+  }
+  return list
+    .filter((e) => e && typeof e.score === 'number' && typeof e.name === 'string')
+    .sort((a, b) => b.score - a.score)
+    .slice(0, HIGHSCORE_LIMIT);
+}
+
+/** Adds entries and returns the list plus each new entry's rank (1-based, or 0 if it didn't make the list). */
+function addScores(s, entries) {
+  const list = loadScores(s);
+  const tagged = entries.map((e) => ({ ...e, _new: true }));
+  const merged = list.concat(tagged).sort((a, b) => b.score - a.score).slice(0, HIGHSCORE_LIMIT);
+  const ranks = tagged.map((e) => merged.indexOf(e) + 1);
+  const clean = merged.map(({ _new, ...rest }) => rest);
+  store.set(scoresKey(s), clean);
+  return { list: clean, ranks };
+}
+
+/* ---------- Sound: tiny WebAudio synth, no audio files ---------- */
+const Sound = {
+  ctx: null,
+  enabled: true,
+  unlock() {
+    if (!this.enabled) return;
+    try {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        this.ctx = new AC();
+      }
+      if (this.ctx.state === 'suspended') this.ctx.resume();
+    } catch (e) { this.ctx = null; }
+  },
+  tone(freq, start, dur, type, gain, slideTo) {
+    const c = this.ctx;
+    const t0 = c.currentTime + start;
+    const osc = c.createOscillator();
+    const g = c.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.setValueAtTime(freq, t0);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(gain || 0.12, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(g).connect(c.destination);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.02);
+  },
+  play(name, value) {
+    if (!this.enabled) return;
+    this.unlock();
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    try {
+      switch (name) {
+        case 'click': this.tone(660, 0, 0.05, 'triangle', 0.05); break;
+        case 'pen': this.tone(420, 0, 0.04, 'sine', 0.04); break;
+        case 'submit': this.tone(520, 0, 0.09, 'triangle', 0.09); this.tone(780, 0.08, 0.12, 'triangle', 0.09); break;
+        case 'error': this.tone(300, 0, 0.18, 'square', 0.05, 200); break;
+        case 'reveal': {
+          // More notes for a better score.
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          const count = 1 + Math.min(3, Math.floor((value || 0) / 25));
+          for (let i = 0; i < count; i++) this.tone(notes[i], i * 0.11, 0.28, 'sine', 0.1);
+          break;
+        }
+        case 'results': [392, 523.25, 659.25, 783.99].forEach((f, i) => this.tone(f, i * 0.12, 0.35, 'triangle', 0.1)); break;
+        case 'highscore': [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => this.tone(f, 0.5 + i * 0.09, 0.4, 'sine', 0.1)); break;
+        default: break;
+      }
+    } catch (e) { /* audio is optional */ }
+  },
+};
+
+/* ---------- Theme ---------- */
+const THEMES = ['auto', 'light', 'dark'];
+function applyTheme(theme) {
+  const root = document.documentElement;
+  if (theme === 'light' || theme === 'dark') root.setAttribute('data-theme', theme);
+  else root.removeAttribute('data-theme');
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', getComputedStyle(root).getPropertyValue('--bg').trim() || '#0d1320');
+}
+/** Canvas colours come from the CSS variables so both themes stay in one place. */
+function readPalette() {
+  const cs = getComputedStyle(document.documentElement);
+  const v = (n, fallback) => cs.getPropertyValue(n).trim() || fallback;
+  return {
+    accent: v('--accent', '#ffb547'),
+    accentFill: v('--accent-fill', 'rgba(255,181,71,0.18)'),
+    accentDim: v('--accent-dim', 'rgba(255,181,71,0.45)'),
+    real: v('--real', '#4fd1c5'),
+    realFill: v('--real-fill', 'rgba(79,209,197,0.14)'),
+    ink: v('--ink', '#e8edf6'),
+    grid: v('--grid', 'rgba(141,154,176,0.08)'),
+  };
+}
 
 /* =====================================================================
  * App (browser only)
@@ -409,12 +518,72 @@ function startApp() {
   const $ = (id) => document.getElementById(id);
 
   const State = Object.freeze({
-    MENU: 'menu', SETUP: 'setup', HANDOFF: 'handoff', PLAYING: 'playing', REVEAL: 'reveal', RESULTS: 'results',
+    MENU: 'menu', ABOUT: 'about', HIGHSCORES: 'highscores', SETUP: 'setup', HANDOFF: 'handoff', PLAYING: 'playing',
+    REVEAL: 'reveal', RESULTS: 'results',
   });
   let state = null;
   let settings = loadSettings();
   let data = null;   // { all, pools }
   let game = null;
+
+  /* ---------- Theme & sound preferences ---------- */
+  let theme = store.get('theme', 'auto');
+  if (!THEMES.includes(theme)) theme = 'auto';
+  applyTheme(theme);
+  let pal = readPalette();
+  Sound.enabled = store.get('sound', true) !== false;
+
+  function syncPrefs() {
+    document.querySelectorAll('.seg[data-pref="theme"] button').forEach((b) => {
+      b.setAttribute('aria-pressed', String(b.dataset.value === theme));
+    });
+    document.querySelectorAll('.sound-toggle').forEach((b) => {
+      b.setAttribute('aria-pressed', String(Sound.enabled));
+      const label = Sound.enabled ? 'Sound on' : 'Sound off';
+      if (b.classList.contains('icon-btn')) b.setAttribute('aria-label', label);
+      else b.textContent = label;
+    });
+  }
+
+  function onThemeChanged() {
+    applyTheme(theme);
+    pal = readPalette();
+    if (state === State.PLAYING) render();
+    else if (state === State.REVEAL) renderReveal(false);
+  }
+
+  document.querySelectorAll('.seg[data-pref="theme"]').forEach((seg) => {
+    seg.addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      theme = btn.dataset.value;
+      store.set('theme', theme);
+      syncPrefs();
+      onThemeChanged();
+    });
+  });
+  if (window.matchMedia) {
+    const mq = window.matchMedia('(prefers-color-scheme: light)');
+    const onOsChange = () => { if (theme === 'auto') onThemeChanged(); };
+    if (mq.addEventListener) mq.addEventListener('change', onOsChange);
+    else if (mq.addListener) mq.addListener(onOsChange);
+  }
+
+  document.querySelectorAll('.sound-toggle').forEach((b) => {
+    b.addEventListener('click', () => {
+      Sound.enabled = !Sound.enabled;
+      store.set('sound', Sound.enabled);
+      syncPrefs();
+      Sound.play('click');
+    });
+  });
+  // Browsers only allow audio after a user gesture: unlock on the first one, and click on every button.
+  document.addEventListener('pointerdown', () => Sound.unlock(), { passive: true });
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (b && !b.classList.contains('sound-toggle') && b.id !== 'btn-done') Sound.play('click');
+  });
+  syncPrefs();
 
   /* ---------- State machine ---------- */
   const enter = {}, exit = {};
@@ -446,18 +615,90 @@ function startApp() {
 
   /* ---------- MENU ---------- */
   enter[State.MENU] = () => {
-    const best = store.get(bestKey(settings), null);
-    $('menu-best').textContent = best && typeof best.score === 'number'
-      ? `Best (${comboLabel(settings)}): ${best.score}` + (best.name ? ` by ${best.name}` : '')
+    const best = loadScores(settings)[0];
+    $('menu-best').textContent = best
+      ? `Best (${comboLabel(settings)}): ${best.score} by ${best.name}`
       : '';
+    syncPrefs();
   };
   $('btn-play').addEventListener('click', () => { if (data) setState(State.SETUP); });
+  $('btn-about').addEventListener('click', () => setState(State.ABOUT));
+  $('btn-about-back').addEventListener('click', () => setState(State.MENU));
+
+  /* ---------- HIGH SCORES ---------- */
+  let hsFilter = { mode: settings.mode, difficulty: settings.difficulty, rounds: settings.rounds };
+  let hsReturn = State.MENU;
+  let hsHighlight = null; // entries from the game that just ended
+
+  function renderHighscores() {
+    document.querySelectorAll('.seg[data-hs]').forEach((seg) => {
+      seg.querySelectorAll('button').forEach((b) => {
+        b.setAttribute('aria-pressed', String(String(hsFilter[seg.dataset.hs]) === b.dataset.value));
+      });
+    });
+    const list = loadScores(hsFilter);
+    const ol = $('hs-list');
+    ol.textContent = '';
+    list.forEach((e, i) => {
+      const li = document.createElement('li');
+      if (hsHighlight && hsHighlight.key === scoresKey(hsFilter) &&
+        hsHighlight.entries.some((h) => h.name === e.name && h.score === e.score && h.date === e.date)) {
+        li.classList.add('mine');
+      }
+      const left = document.createElement('div');
+      left.className = 'hs-left';
+      const rank = document.createElement('span');
+      rank.className = 'rank';
+      rank.textContent = String(i + 1);
+      const who = document.createElement('div');
+      const nm = document.createElement('span');
+      nm.className = 'r-name';
+      nm.textContent = e.name;
+      const sub = document.createElement('span');
+      sub.className = 'r-sub';
+      sub.textContent = [e.date, e.players > 1 ? `${e.players}-player game` : 'solo'].filter(Boolean).join(' · ');
+      who.append(nm, sub);
+      left.append(rank, who);
+      const total = document.createElement('span');
+      total.className = 'r-total';
+      total.textContent = String(e.score);
+      li.append(left, total);
+      ol.appendChild(li);
+    });
+    $('hs-empty').hidden = list.length > 0;
+    $('btn-hs-clear').hidden = list.length === 0;
+  }
+
+  function openHighscores(filter, from) {
+    hsFilter = { ...filter };
+    hsReturn = from;
+    setState(State.HIGHSCORES);
+  }
+
+  document.querySelectorAll('.seg[data-hs]').forEach((seg) => {
+    seg.addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      const key = seg.dataset.hs;
+      hsFilter[key] = key === 'rounds' ? parseInt(btn.dataset.value, 10) : btn.dataset.value;
+      renderHighscores();
+    });
+  });
+  enter[State.HIGHSCORES] = renderHighscores;
+  $('btn-highscores').addEventListener('click', () => { hsHighlight = null; openHighscores(settings, State.MENU); });
+  $('btn-hs-back').addEventListener('click', () => setState(hsReturn));
+  $('btn-hs-clear').addEventListener('click', () => {
+    if (window.confirm(`Clear the high scores for ${comboLabel(hsFilter)}?`)) {
+      store.set(scoresKey(hsFilter), []);
+      renderHighscores();
+    }
+  });
 
   /* ---------- SETUP ---------- */
   function saveSettings() { store.set('settings', settings); }
 
   function syncSegs() {
-    document.querySelectorAll('.seg').forEach((seg) => {
+    document.querySelectorAll('.seg[data-setting]').forEach((seg) => {
       const key = seg.dataset.setting;
       seg.querySelectorAll('button').forEach((b) => {
         b.setAttribute('aria-pressed', String(String(settings[key]) === b.dataset.value));
@@ -498,7 +739,7 @@ function startApp() {
     }
   }
 
-  document.querySelectorAll('.seg').forEach((seg) => {
+  document.querySelectorAll('.seg[data-setting]').forEach((seg) => {
     seg.addEventListener('click', (e) => {
       const btn = e.target.closest('button');
       if (!btn) return;
@@ -595,7 +836,7 @@ function startApp() {
   }
 
   function drawGrid(c, size) {
-    c.strokeStyle = 'rgba(141, 154, 176, 0.08)';
+    c.strokeStyle = pal.grid;
     c.lineWidth = 1;
     c.beginPath();
     for (let i = 1; i < 8; i++) {
@@ -624,7 +865,7 @@ function startApp() {
       ctx.save();
       ctx.setLineDash([lw * 1.5, lw * 2]);
       ctx.lineWidth = lw * 0.6;
-      ctx.strokeStyle = 'rgba(255, 181, 71, 0.45)';
+      ctx.strokeStyle = pal.accentDim;
       ctx.beginPath();
       for (let i = 1; i < strokes.length; i++) {
         const a = S(strokes[i - 1][strokes[i - 1].length - 1]), b = S(strokes[i][0]);
@@ -639,8 +880,8 @@ function startApp() {
       ctx.restore();
     }
 
-    ctx.strokeStyle = '#ffb547';
-    ctx.fillStyle = '#ffb547';
+    ctx.strokeStyle = pal.accent;
+    ctx.fillStyle = pal.accent;
     ctx.lineWidth = lw;
     for (const s of strokes) {
       if (s.length === 1) {
@@ -657,7 +898,7 @@ function startApp() {
     ctx.beginPath();
     ctx.arc(st[0], st[1], lw * 1.1, 0, Math.PI * 2);
     ctx.lineWidth = Math.max(2, lw * 0.4);
-    ctx.strokeStyle = '#e8edf6';
+    ctx.strokeStyle = pal.ink;
     ctx.stroke();
   }
 
@@ -713,6 +954,7 @@ function startApp() {
     activePointer = { id: e.pointerId, type: e.pointerType };
     try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
     strokes.push([toCanvas(e)]);
+    Sound.play('pen');
     setHint('', false);
     updateControls();
     scheduleRender();
@@ -747,6 +989,7 @@ function startApp() {
       const s = strokes[strokes.length - 1];
       if (cancelled || !s || s.length < MIN_INPUT_POINTS || strokeLength(s) < ONE_STROKE_MIN_LENGTH) {
         strokes = [];
+        Sound.play('error');
         setHint(cancelled ? 'The stroke was interrupted. Try again.' : 'Too short. Press and draw the whole outline in one go.', true);
         updateControls();
         scheduleRender();
@@ -788,6 +1031,7 @@ function startApp() {
   function submit() {
     if (submitted) return;
     submitted = true;
+    Sound.play('submit');
     const country = currentCountry();
     const player = game.players[game.turn];
     const result = scoreDrawing(strokes, country);
@@ -856,15 +1100,15 @@ function startApp() {
     drawGrid(b, size);
     if (P) {
       path(b, P);
-      b.fillStyle = 'rgba(255, 181, 71, 0.18)'; b.fill();
-      b.lineJoin = 'round'; b.lineWidth = lw; b.strokeStyle = '#ffb547'; b.stroke();
+      b.fillStyle = pal.accentFill; b.fill();
+      b.lineJoin = 'round'; b.lineWidth = lw; b.strokeStyle = pal.accent; b.stroke();
     }
     const c = top.getContext('2d');
     c.setTransform(r, 0, 0, r, 0, 0);
     c.clearRect(0, 0, size, size);
     path(c, R);
-    c.fillStyle = 'rgba(79, 209, 197, 0.14)'; c.fill();
-    c.lineJoin = 'round'; c.lineWidth = lw; c.strokeStyle = '#4fd1c5'; c.stroke();
+    c.fillStyle = pal.realFill; c.fill();
+    c.lineJoin = 'round'; c.lineWidth = lw; c.strokeStyle = pal.real; c.stroke();
 
     if (animate) {
       card.classList.remove('show', 'instant');
@@ -937,8 +1181,11 @@ function startApp() {
     $('btn-next').textContent = game.round + 1 < game.countries.length ? 'Next round' : 'See results';
     renderReveal(true);
     $('btn-next').focus({ preventScroll: true });
+    const top = Math.max(...game.results.map((r) => r.score));
+    revealSoundTimer = setTimeout(() => Sound.play(top > 0 ? 'reveal' : 'error', top), 600);
   };
-  exit[State.REVEAL] = () => { $('reveal-grid').textContent = ''; };
+  let revealSoundTimer = 0;
+  exit[State.REVEAL] = () => { clearTimeout(revealSoundTimer); $('reveal-grid').textContent = ''; };
 
   $('btn-next').addEventListener('click', () => {
     game.round++;
@@ -974,20 +1221,35 @@ function startApp() {
       list.appendChild(li);
     });
 
-    const key = bestKey(s);
-    const prev = store.get(key, null);
-    const prevScore = prev && typeof prev.score === 'number' ? prev.score : -1;
+    // Record every player's total once per game (coming back from the high-scores screen re-enters this state).
+    if (!game.highscore) {
+      const date = new Date().toISOString().slice(0, 10);
+      const entries = game.players.filter((p) => p.total > 0)
+        .map((p) => ({ name: p.name, score: p.total, date, players: game.players.length }));
+      const { ranks } = entries.length ? addScores(s, entries) : { ranks: [] };
+      const placed = entries.map((e, i) => ({ ...e, rank: ranks[i] })).filter((e) => e.rank > 0);
+      game.highscore = { placed, entries, key: scoresKey(s) };
+      Sound.play('results');
+      if (placed.some((e) => e.rank === 1)) Sound.play('highscore');
+    }
     const bestEl = $('results-best');
-    const winner = ranked[0];
-    if (winner.total > prevScore) {
-      store.set(key, { score: winner.total, name: winner.name, date: new Date().toISOString().slice(0, 10) });
-      bestEl.textContent = prevScore >= 0 ? `New best for ${comboLabel(s)}! (was ${prevScore})` : `First best score set for ${comboLabel(s)}.`;
+    const { placed } = game.highscore;
+    if (placed.length) {
+      const top = placed.slice().sort((a, b) => a.rank - b.rank)[0];
+      bestEl.textContent = top.rank === 1
+        ? `New high score! ${top.name} is #1 for ${comboLabel(s)}.`
+        : `${placed.map((e) => `${e.name} #${e.rank}`).join(', ')} on the high scores.`;
       bestEl.classList.add('new');
     } else {
-      bestEl.textContent = `Best for ${comboLabel(s)}: ${prev.score}` + (prev.name ? ` by ${prev.name}` : '');
+      const best = loadScores(s)[0];
+      bestEl.textContent = best ? `High score for ${comboLabel(s)}: ${best.score} by ${best.name}` : '';
       bestEl.classList.remove('new');
     }
   };
+  $('btn-results-hs').addEventListener('click', () => {
+    hsHighlight = { key: game.highscore.key, entries: game.highscore.entries };
+    openHighscores(game.settings, State.RESULTS);
+  });
   $('btn-again').addEventListener('click', startGame);
   $('btn-menu').addEventListener('click', () => { game = null; setState(State.MENU); });
 

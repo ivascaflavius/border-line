@@ -8,6 +8,13 @@
 <meta name="description" content="Borderline: draw a country's outline from memory and get scored on how close you got.">
 <title>Borderline</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Borderline">
+<script src="theme-init.js"></script>
 <link rel="stylesheet" href="style.css">
 <script src="vendor/topojson-client.min.js" defer></script>
 <script src="game.js" defer></script>
@@ -21,8 +28,69 @@
       <h1 id="logo" class="logo">Border<span>line</span></h1>
       <p class="tagline">Draw a country from memory.<br>Get scored on the shape.</p>
       <button id="btn-play" class="btn primary big" type="button" disabled>Loading map…</button>
+      <button id="btn-highscores" class="btn big" type="button">High scores</button>
       <p id="load-error" class="error" hidden></p>
       <p id="menu-best" class="muted small"></p>
+      <div class="prefs">
+        <button class="btn toggle sound-toggle" type="button" aria-pressed="true">Sound on</button>
+        <div class="seg compact" data-pref="theme" role="group" aria-label="Theme">
+          <button type="button" data-value="auto">Auto</button>
+          <button type="button" data-value="light">Light</button>
+          <button type="button" data-value="dark">Dark</button>
+        </div>
+      </div>
+      <button id="btn-about" class="btn ghost" type="button">About</button>
+    </div>
+  </section>
+
+  <!-- ABOUT -->
+  <section id="screen-about" class="screen" aria-labelledby="about-title">
+    <div class="panel scroll about">
+      <h2 id="about-title">About Borderline</h2>
+      <p>Draw a country's outline from memory, then see it laid over the real border. The score combines how much the two shapes overlap with how close the outlines run. Only each country's mainland counts.</p>
+
+      <h3>Made with AI</h3>
+      <p>Built by Flavius Ivasca (<a href="mailto:ivascaflavius@gmail.com">ivascaflavius@gmail.com</a>) with <a href="https://www.anthropic.com/claude-code" target="_blank" rel="noopener noreferrer">Claude Code</a>, Anthropic's AI coding assistant. The game was designed from a written spec and coded with Claude Code's help.</p>
+
+      <h3>Data and libraries</h3>
+      <ul class="credits">
+        <li><a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener noreferrer">Natural Earth</a>: country shapes at 1:110m scale. Public domain.</li>
+        <li><a href="https://github.com/topojson/world-atlas" target="_blank" rel="noopener noreferrer">world-atlas</a> 2.0.2 by Mike Bostock: Natural Earth packaged as TopoJSON. ISC licence.</li>
+        <li><a href="https://github.com/topojson/topojson-client" target="_blank" rel="noopener noreferrer">topojson-client</a> 3.1.0 by Mike Bostock: decodes the TopoJSON into outlines. ISC licence.</li>
+      </ul>
+      <p class="muted small">Borders follow Natural Earth's conventions and may not match every country's own view of disputed areas. Nothing leaves your device: settings and high scores stay in this browser.</p>
+      <p class="small"><a href="https://github.com/ivascaflavius/border-line" target="_blank" rel="noopener noreferrer">Source code on GitHub</a></p>
+
+      <div class="row">
+        <button id="btn-about-back" class="btn" type="button">Back</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- HIGH SCORES -->
+  <section id="screen-highscores" class="screen" aria-labelledby="hs-title">
+    <div class="panel scroll">
+      <h2 id="hs-title">High scores</h2>
+      <div class="seg" data-hs="mode" role="group" aria-label="Mode">
+        <button type="button" data-value="classic">Classic</button>
+        <button type="button" data-value="onestroke">One Stroke</button>
+      </div>
+      <div class="seg" data-hs="difficulty" role="group" aria-label="Difficulty">
+        <button type="button" data-value="easy">Easy</button>
+        <button type="button" data-value="medium">Medium</button>
+        <button type="button" data-value="hard">Hard</button>
+      </div>
+      <div class="seg" data-hs="rounds" role="group" aria-label="Rounds">
+        <button type="button" data-value="5">5 rounds</button>
+        <button type="button" data-value="10">10</button>
+        <button type="button" data-value="20">20</button>
+      </div>
+      <ol id="hs-list" class="results hs"></ol>
+      <p id="hs-empty" class="muted small center-text" hidden>No scores yet for this combination.</p>
+      <div class="row">
+        <button id="btn-hs-back" class="btn" type="button">Back</button>
+        <button id="btn-hs-clear" class="btn ghost" type="button">Clear these scores</button>
+      </div>
     </div>
   </section>
 
@@ -95,6 +163,7 @@
     <header class="hud">
       <div class="hud-meta"><span id="hud-player"></span><span id="hud-round"></span></div>
       <div class="hud-country">Draw <strong id="hud-country"></strong> <span class="badge">mainland only</span></div>
+      <button class="icon-btn sound-toggle" type="button" aria-pressed="true" aria-label="Sound on"></button>
     </header>
     <div id="canvas-wrap">
       <canvas id="draw-canvas" aria-label="Drawing area"></canvas>
@@ -129,6 +198,7 @@
       <p id="results-best" class="best"></p>
       <div class="row">
         <button id="btn-menu" class="btn" type="button">Menu</button>
+        <button id="btn-results-hs" class="btn" type="button">High scores</button>
         <button id="btn-again" class="btn primary" type="button">Play again</button>
       </div>
     </div>
