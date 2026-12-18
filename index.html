@@ -15,6 +15,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Borderline">
 <script src="theme-init.js"></script>
+<link rel="preload" href="vendor/fonts/fraunces-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <script src="vendor/topojson-client.min.js" defer></script>
 <script src="game.js" defer></script>
@@ -24,13 +25,41 @@
 
   <!-- MENU -->
   <section id="screen-menu" class="screen active" aria-labelledby="logo">
-    <div class="panel center">
-      <h1 id="logo" class="logo">Border<span>line</span></h1>
-      <p class="tagline">Draw a country from memory.<br>Get scored on the shape.</p>
-      <button id="btn-play" class="btn primary big" type="button" disabled>Loading map…</button>
-      <button id="btn-highscores" class="btn big" type="button">High scores</button>
-      <p id="load-error" class="error" hidden></p>
-      <p id="menu-best" class="muted small"></p>
+    <div class="menu">
+      <div class="brand">
+        <svg class="compass" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+          <circle cx="32" cy="32" r="29" class="c-ring"/>
+          <circle cx="32" cy="32" r="22" class="c-ring thin"/>
+          <path d="M32 6 L37 32 L32 58 L27 32 Z" class="c-ns"/>
+          <path d="M32 6 L37 32 L27 32 Z" class="c-n"/>
+          <path d="M6 32 L32 28 L58 32 L32 36 Z" class="c-ew"/>
+          <circle cx="32" cy="32" r="3" class="c-pin"/>
+        </svg>
+        <h1 id="logo" class="logo">Border<span>line</span></h1>
+        <p class="tagline">Draw a country from memory. Get scored on the shape.</p>
+      </div>
+
+      <div class="menu-main">
+        <button id="btn-quick" class="btn primary big" type="button" disabled>
+          <span class="btn-title">Loading map…</span>
+          <span id="quick-summary" class="btn-sub"></span>
+        </button>
+        <button id="btn-new" class="btn big" type="button">New game</button>
+        <p id="load-error" class="error" hidden></p>
+      </div>
+
+      <div class="menu-tiles">
+        <button id="btn-atlas" class="tile" type="button">
+          <span class="tile-title">Atlas</span><span id="tile-atlas" class="tile-sub"></span>
+        </button>
+        <button id="btn-achievements" class="tile" type="button">
+          <span class="tile-title">Achievements</span><span id="tile-ach" class="tile-sub"></span>
+        </button>
+        <button id="btn-highscores" class="tile" type="button">
+          <span class="tile-title">High scores</span><span id="tile-hs" class="tile-sub"></span>
+        </button>
+      </div>
+
       <div class="prefs">
         <button class="btn toggle sound-toggle" type="button" aria-pressed="true">Sound on</button>
         <div class="seg compact" data-pref="theme" role="group" aria-label="Theme">
@@ -39,57 +68,24 @@
           <button type="button" data-value="dark">Dark</button>
         </div>
       </div>
-      <button id="btn-about" class="btn ghost" type="button">About</button>
-    </div>
-  </section>
-
-  <!-- ABOUT -->
-  <section id="screen-about" class="screen" aria-labelledby="about-title">
-    <div class="panel scroll about">
-      <h2 id="about-title">About Borderline</h2>
-      <p>Draw a country's outline from memory, then see it laid over the real border. The score combines how much the two shapes overlap with how close the outlines run. Only each country's mainland counts.</p>
-
-      <h3>Made with AI</h3>
-      <p>Built by Flavius Ivasca (<a href="mailto:ivascaflavius@gmail.com">ivascaflavius@gmail.com</a>) with <a href="https://www.anthropic.com/claude-code" target="_blank" rel="noopener noreferrer">Claude Code</a>, Anthropic's AI coding assistant. The game was designed from a written spec and coded with Claude Code's help.</p>
-
-      <h3>Data and libraries</h3>
-      <ul class="credits">
-        <li><a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener noreferrer">Natural Earth</a>: country shapes at 1:110m scale. Public domain.</li>
-        <li><a href="https://github.com/topojson/world-atlas" target="_blank" rel="noopener noreferrer">world-atlas</a> 2.0.2 by Mike Bostock: Natural Earth packaged as TopoJSON. ISC licence.</li>
-        <li><a href="https://github.com/topojson/topojson-client" target="_blank" rel="noopener noreferrer">topojson-client</a> 3.1.0 by Mike Bostock: decodes the TopoJSON into outlines. ISC licence.</li>
-      </ul>
-      <p class="muted small">Borders follow Natural Earth's conventions and may not match every country's own view of disputed areas. Nothing leaves your device: settings and high scores stay in this browser.</p>
-      <p class="small"><a href="https://github.com/ivascaflavius/border-line" target="_blank" rel="noopener noreferrer">Source code on GitHub</a></p>
-
-      <div class="row">
-        <button id="btn-about-back" class="btn" type="button">Back</button>
+      <div class="link-row">
+        <button id="btn-help" class="btn ghost" type="button">How to play</button>
+        <button id="btn-about" class="btn ghost" type="button">About</button>
       </div>
     </div>
   </section>
 
-  <!-- HIGH SCORES -->
-  <section id="screen-highscores" class="screen" aria-labelledby="hs-title">
-    <div class="panel scroll">
-      <h2 id="hs-title">High scores</h2>
-      <div class="seg" data-hs="mode" role="group" aria-label="Mode">
-        <button type="button" data-value="classic">Classic</button>
-        <button type="button" data-value="onestroke">One Stroke</button>
-      </div>
-      <div class="seg" data-hs="difficulty" role="group" aria-label="Difficulty">
-        <button type="button" data-value="easy">Easy</button>
-        <button type="button" data-value="medium">Medium</button>
-        <button type="button" data-value="hard">Hard</button>
-      </div>
-      <div class="seg" data-hs="rounds" role="group" aria-label="Rounds">
-        <button type="button" data-value="5">5 rounds</button>
-        <button type="button" data-value="10">10</button>
-        <button type="button" data-value="20">20</button>
-      </div>
-      <ol id="hs-list" class="results hs"></ol>
-      <p id="hs-empty" class="muted small center-text" hidden>No scores yet for this combination.</p>
+  <!-- FIRST-RUN INTRO -->
+  <section id="screen-intro" class="screen" aria-labelledby="intro-title">
+    <div class="panel center intro">
+      <p id="intro-step" class="eyebrow"></p>
+      <canvas id="intro-canvas" aria-hidden="true"></canvas>
+      <h2 id="intro-title"></h2>
+      <p id="intro-text" class="intro-text"></p>
+      <div class="dots" aria-hidden="true"><span></span><span></span><span></span></div>
       <div class="row">
-        <button id="btn-hs-back" class="btn" type="button">Back</button>
-        <button id="btn-hs-clear" class="btn ghost" type="button">Clear these scores</button>
+        <button id="btn-intro-skip" class="btn ghost" type="button">Skip</button>
+        <button id="btn-intro-next" class="btn primary" type="button">Next</button>
       </div>
     </div>
   </section>
@@ -97,15 +93,26 @@
   <!-- SETUP -->
   <section id="screen-setup" class="screen" aria-labelledby="setup-title">
     <div class="panel scroll">
-      <h2 id="setup-title">Game setup</h2>
+      <h2 id="setup-title">New game</h2>
 
       <div class="field">
-        <div class="label">Mode</div>
-        <div class="seg" data-setting="mode" role="group" aria-label="Mode">
-          <button type="button" data-value="classic">Classic</button>
-          <button type="button" data-value="onestroke">One Stroke</button>
+        <div class="label">Game</div>
+        <div class="seg" data-setting="game" role="group" aria-label="Game">
+          <button type="button" data-value="draw">Draw it</button>
+          <button type="button" data-value="guess">Guess the Shape</button>
         </div>
-        <p id="hint-mode" class="hint"></p>
+        <p id="hint-game" class="hint"></p>
+      </div>
+
+      <div class="field">
+        <div class="label">Region</div>
+        <div class="seg wrap" data-setting="region" role="group" aria-label="Region">
+          <button type="button" data-value="world">World</button>
+          <button type="button" data-value="europe">Europe</button>
+          <button type="button" data-value="africa">Africa</button>
+          <button type="button" data-value="americas">Americas</button>
+          <button type="button" data-value="asia">Asia &amp; Oceania</button>
+        </div>
       </div>
 
       <div class="field">
@@ -115,7 +122,35 @@
           <button type="button" data-value="medium">Medium</button>
           <button type="button" data-value="hard">Hard</button>
         </div>
-        <p id="hint-difficulty" class="hint"></p>
+        <p id="hint-pool" class="hint"></p>
+      </div>
+
+      <div class="field draw-only">
+        <div class="label">Drawing style</div>
+        <div class="seg" data-setting="input" role="group" aria-label="Drawing style">
+          <button type="button" data-value="classic">Classic</button>
+          <button type="button" data-value="onestroke">One Stroke</button>
+        </div>
+        <p id="hint-input" class="hint"></p>
+      </div>
+
+      <div class="field draw-only">
+        <div class="label">Help</div>
+        <div class="seg" data-setting="assist" role="group" aria-label="Help">
+          <button type="button" data-value="none">None</button>
+          <button type="button" data-value="memorise">Memorise first</button>
+          <button type="button" data-value="neighbours">Neighbours</button>
+        </div>
+        <p id="hint-assist" class="hint"></p>
+      </div>
+
+      <div class="field">
+        <div class="label">Timer per turn</div>
+        <div class="seg" data-setting="timer" role="group" aria-label="Timer">
+          <button type="button" data-value="0">Off</button>
+          <button type="button" data-value="30">30 s</button>
+          <button type="button" data-value="15">15 s</button>
+        </div>
       </div>
 
       <div class="field">
@@ -138,7 +173,7 @@
         <div id="player-names" class="names"></div>
       </div>
 
-      <div class="row">
+      <div class="row sticky-actions">
         <button id="btn-setup-back" class="btn" type="button">Back</button>
         <button id="btn-start" class="btn primary" type="button">Start</button>
       </div>
@@ -150,24 +185,29 @@
     <div class="panel center">
       <p id="handoff-round" class="eyebrow"></p>
       <h2 id="handoff-title"></h2>
-      <p class="callout">Draw <strong id="handoff-country"></strong></p>
-      <p class="badge">Mainland only · skip islands</p>
+      <p class="callout" id="handoff-callout"></p>
+      <p id="handoff-badge" class="badge">Mainland only · skip islands</p>
       <p id="handoff-mode" class="hint"></p>
+      <ol id="standings" class="standings" hidden></ol>
       <button id="btn-ready" class="btn primary big" type="button">Ready</button>
       <button id="btn-quit" class="btn ghost" type="button">Quit game</button>
     </div>
   </section>
 
-  <!-- PLAYING -->
+  <!-- PLAYING (draw) -->
   <section id="screen-playing" class="screen play" aria-label="Drawing">
     <header class="hud">
-      <div class="hud-meta"><span id="hud-player"></span><span id="hud-round"></span></div>
+      <div class="hud-meta"><span id="hud-player" class="player-chip"></span><span id="hud-round"></span></div>
       <div class="hud-country">Draw <strong id="hud-country"></strong> <span class="badge">mainland only</span></div>
-      <button class="icon-btn sound-toggle" type="button" aria-pressed="true" aria-label="Sound on"></button>
+      <div class="hud-right">
+        <span id="hud-timer" class="timer" hidden></span>
+        <button class="icon-btn sound-toggle" type="button" aria-pressed="true" aria-label="Sound on"></button>
+      </div>
     </header>
     <div id="canvas-wrap">
       <canvas id="draw-canvas" aria-label="Drawing area"></canvas>
       <p id="draw-hint" class="draw-hint"></p>
+      <div id="memorise" class="memorise" hidden><span id="memorise-count"></span><small>Memorise the shape</small></div>
     </div>
     <footer class="controls">
       <button id="btn-undo" class="btn" type="button">Undo</button>
@@ -176,12 +216,29 @@
     </footer>
   </section>
 
+  <!-- GUESSING -->
+  <section id="screen-guessing" class="screen play" aria-label="Guess the shape">
+    <header class="hud">
+      <div class="hud-meta"><span id="guess-player" class="player-chip"></span><span id="guess-round"></span></div>
+      <div class="hud-country">Which country is this?</div>
+      <div class="hud-right">
+        <span id="guess-timer" class="timer" hidden></span>
+        <button class="icon-btn sound-toggle" type="button" aria-pressed="true" aria-label="Sound on"></button>
+      </div>
+    </header>
+    <div id="guess-wrap"><canvas id="guess-canvas" aria-label="Country outline"></canvas></div>
+    <div id="choices" class="choices"></div>
+  </section>
+
   <!-- REVEAL -->
   <section id="screen-reveal" class="screen play" aria-labelledby="reveal-country">
     <header class="hud">
       <div class="hud-meta"><span id="reveal-round"></span></div>
-      <div class="hud-country"><strong id="reveal-country"></strong> <span class="badge">mainland only</span></div>
-      <div class="legend"><span class="key you"></span>Drawing <span class="key real"></span>Real outline</div>
+      <div class="hud-country"><strong id="reveal-country"></strong> <span id="reveal-badge" class="badge">mainland only</span></div>
+      <div id="reveal-legend" class="legend">
+        <span><i class="key you"></i>Drawing</span><span><i class="key real"></i>Real</span>
+        <span><i class="key miss"></i>Missed</span><span><i class="key extra"></i>Extra</span>
+      </div>
     </header>
     <div id="reveal-wrap"><div id="reveal-grid"></div></div>
     <footer class="controls">
@@ -191,19 +248,188 @@
 
   <!-- RESULTS -->
   <section id="screen-results" class="screen" aria-labelledby="results-title">
-    <div class="panel scroll center">
+    <div class="panel scroll center wide">
       <h2 id="results-title">Results</h2>
       <p id="results-meta" class="muted small"></p>
       <ol id="results-list" class="results"></ol>
       <p id="results-best" class="best"></p>
+      <div id="gallery" class="gallery"></div>
+      <div class="row">
+        <button id="btn-share" class="btn" type="button">Share</button>
+        <button id="btn-results-hs" class="btn" type="button">High scores</button>
+      </div>
       <div class="row">
         <button id="btn-menu" class="btn" type="button">Menu</button>
-        <button id="btn-results-hs" class="btn" type="button">High scores</button>
         <button id="btn-again" class="btn primary" type="button">Play again</button>
       </div>
     </div>
   </section>
 
+  <!-- HIGH SCORES -->
+  <section id="screen-highscores" class="screen" aria-labelledby="hs-title">
+    <div class="panel scroll">
+      <h2 id="hs-title">High scores</h2>
+      <div class="seg" data-hs="variant" role="group" aria-label="Game">
+        <button type="button" data-value="classic">Classic</button>
+        <button type="button" data-value="onestroke">One Stroke</button>
+        <button type="button" data-value="guess">Guess</button>
+      </div>
+      <div class="seg" data-hs="difficulty" role="group" aria-label="Difficulty">
+        <button type="button" data-value="easy">Easy</button>
+        <button type="button" data-value="medium">Medium</button>
+        <button type="button" data-value="hard">Hard</button>
+      </div>
+      <div class="seg wrap" data-hs="region" role="group" aria-label="Region">
+        <button type="button" data-value="world">World</button>
+        <button type="button" data-value="europe">Europe</button>
+        <button type="button" data-value="africa">Africa</button>
+        <button type="button" data-value="americas">Americas</button>
+        <button type="button" data-value="asia">Asia &amp; Oceania</button>
+      </div>
+      <div class="seg" data-hs="rounds" role="group" aria-label="Rounds">
+        <button type="button" data-value="5">5 rounds</button>
+        <button type="button" data-value="10">10</button>
+        <button type="button" data-value="20">20</button>
+      </div>
+      <ol id="hs-list" class="results hs"></ol>
+      <p id="hs-empty" class="muted small center-text" hidden>No scores yet for this combination.</p>
+      <div class="row">
+        <button id="btn-hs-back" class="btn" type="button">Back</button>
+        <button id="btn-hs-clear" class="btn ghost" type="button">Clear these scores</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ATLAS -->
+  <section id="screen-atlas" class="screen" aria-labelledby="atlas-title">
+    <div class="panel scroll wide">
+      <h2 id="atlas-title">Atlas</h2>
+      <div id="atlas-stats" class="stats"></div>
+      <div class="seg wrap" data-atlas="region" role="group" aria-label="Region">
+        <button type="button" data-value="world">World</button>
+        <button type="button" data-value="europe">Europe</button>
+        <button type="button" data-value="africa">Africa</button>
+        <button type="button" data-value="americas">Americas</button>
+        <button type="button" data-value="asia">Asia &amp; Oceania</button>
+      </div>
+      <p class="hint">Your best drawing of every country, from Draw games. Tap one to see it larger or practise it.</p>
+      <div id="atlas-grid" class="atlas-grid"></div>
+      <div class="row sticky-actions">
+        <button id="btn-atlas-back" class="btn" type="button">Back</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ACHIEVEMENTS -->
+  <section id="screen-achievements" class="screen" aria-labelledby="ach-title">
+    <div class="panel scroll">
+      <h2 id="ach-title">Achievements</h2>
+      <p id="ach-summary" class="muted small"></p>
+      <div id="ach-list" class="ach-list"></div>
+      <div class="row sticky-actions">
+        <button id="btn-ach-back" class="btn" type="button">Back</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- HELP -->
+  <section id="screen-help" class="screen" aria-labelledby="help-title">
+    <div class="panel scroll about">
+      <h2 id="help-title">How to play</h2>
+      <ol class="steps">
+        <li>Choose a game, region, difficulty, number of rounds and players. Or press <strong>Quick play</strong> to repeat your last settings.</li>
+        <li>You're shown a country's name. Draw its outline from memory.</li>
+        <li>Your drawing is laid over the real outline and scored out of 100.</li>
+        <li>With several players, everyone gets the same country and passes the device between turns. Highest total wins.</li>
+      </ol>
+
+      <h3>Games</h3>
+      <p><strong>Draw it</strong>: the main game. <strong>Classic</strong> lets you lift and continue as often as you like. Strokes are joined in the order you drew them and the shape closes itself. In <strong>One Stroke</strong>, lifting your finger, pen or mouse submits the drawing.</p>
+      <p><strong>Guess the Shape</strong>: you see an outline and pick the country from four names. A right answer within 5 seconds scores 100, then 2 points less for every extra second, never below 50. A wrong answer scores 0.</p>
+
+      <h3>Help options</h3>
+      <p><strong>Memorise first</strong> shows the real outline for 3 seconds before you draw. <strong>Neighbours</strong> shows the surrounding land, so you draw into the gap where the country sits. For island countries like Madagascar or Iceland there is little or nothing around them, so the hint shows less. The timer is optional. When it runs out, whatever you've drawn is submitted. Leaving the app pauses it.</p>
+
+      <h3>Regions and difficulty</h3>
+      <p id="help-difficulty">Easy has big, well-known shapes. Medium adds most countries people can place on a map. Hard includes every country in the game. Pick a region to play only Europe, Africa, the Americas, or Asia &amp; Oceania.</p>
+
+      <h3>What counts</h3>
+      <ul class="credits">
+        <li><strong>Mainland only.</strong> Only each country's largest landmass counts: Great Britain for the UK, Honshu for Japan, mainland Italy without Sicily or Sardinia.</li>
+        <li><strong>North is up.</strong> A rotated drawing will score low.</li>
+        <li><strong>Size and position don't matter.</strong> Your drawing is centred and scaled to match the real shape before scoring.</li>
+        <li><strong>Finger, pen or mouse</strong> all score the same way. Pen pressure is ignored, and with a stylus your palm is ignored while you draw.</li>
+      </ul>
+
+      <h3>Scoring</h3>
+      <p>The score combines how much the two shapes overlap with how close the two outlines run. The reveal shows both parts, plus the land you <em>missed</em> and the <em>extra</em> area you drew. Long, thin countries like Chile and Norway lean more on the outline part, so a small sideways slip doesn't wipe out a good drawing. A scribble, a line or a tiny drawing scores 0.</p>
+
+      <h3>Which countries are included?</h3>
+      <p>Only <strong>UN member states</strong>, and only those whose shape can be drawn fairly from simplified map data. Countries made mostly of islands (Indonesia, the Philippines, New Zealand, Malaysia) are left out, as are countries too small to show a recognisable shape at this map detail.</p>
+      <p>Borderline makes <strong>no political statement</strong>. Including or leaving out a place says nothing about its status, and borders and names are shown exactly as they appear in the public-domain <strong>Natural Earth</strong> data, without changes.</p>
+
+      <h3>Why does a country look different from the map I remember?</h3>
+      <p>Each country is drawn on its own, centred on itself, with distances kept in true proportion (an equirectangular projection corrected for latitude). It isn't Mercator, but for a single country the two look almost the same. Mercator's famous distortion is about size: it makes Greenland look as big as Africa. Most people simply misremember proportions. Sweden really is over twice as tall as it is wide, and Chile is about five times as long as it is wide.</p>
+      <p class="muted small">Shapes come from Natural Earth at 1:110m scale, so coastlines are simplified and small islands are left out.</p>
+
+      <div class="row">
+        <button id="btn-help-intro" class="btn ghost" type="button">Show the intro again</button>
+        <button id="btn-help-back" class="btn" type="button">Back</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ABOUT -->
+  <section id="screen-about" class="screen" aria-labelledby="about-title">
+    <div class="panel scroll about">
+      <h2 id="about-title">About Borderline</h2>
+      <p>Draw a country's outline from memory, then see it laid over the real border. The score combines how much the two shapes overlap with how close the outlines run. Only each country's mainland counts.</p>
+
+      <h3>Made with AI</h3>
+      <p>Built by Flavius Ivasca (<a href="mailto:ivascaflavius@gmail.com">ivascaflavius@gmail.com</a>) with <a href="https://www.anthropic.com/claude-code" target="_blank" rel="noopener noreferrer">Claude Code</a>, Anthropic's AI coding assistant. The game was designed from a written spec and coded with Claude Code's help.</p>
+
+      <h3>Data, maps and neutrality</h3>
+      <p>Country shapes and names come from the public-domain <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener noreferrer">Natural Earth</a> dataset and are used as published. Only UN member states that can be drawn at this map detail are included. None of this is a political statement about any country, border or territory.</p>
+
+      <h3>Libraries and fonts</h3>
+      <ul class="credits">
+        <li><a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener noreferrer">Natural Earth</a>: country shapes at 1:110m scale. Public domain.</li>
+        <li><a href="https://github.com/topojson/world-atlas" target="_blank" rel="noopener noreferrer">world-atlas</a> 2.0.2 by Mike Bostock: Natural Earth packaged as TopoJSON. ISC licence.</li>
+        <li><a href="https://github.com/topojson/topojson-client" target="_blank" rel="noopener noreferrer">topojson-client</a> 3.1.0 by Mike Bostock: decodes the TopoJSON into outlines. ISC licence.</li>
+        <li><a href="https://github.com/undercasetype/Fraunces" target="_blank" rel="noopener noreferrer">Fraunces</a> by Undercase Type: the heading font. SIL Open Font License 1.1.</li>
+      </ul>
+      <p class="muted small">Nothing leaves your device: settings, high scores, your atlas and achievements stay in this browser. After the first visit the game also works offline.</p>
+      <p class="small"><a href="https://github.com/ivascaflavius/border-line" target="_blank" rel="noopener noreferrer">Source code on GitHub</a></p>
+
+      <div class="row">
+        <button id="btn-about-back" class="btn" type="button">Back</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Overlays -->
+  <div id="pause" class="overlay" hidden>
+    <div class="panel center">
+      <h2>Paused</h2>
+      <p class="muted">The timer is stopped.</p>
+      <button id="btn-resume" class="btn primary big" type="button">Resume</button>
+      <button id="btn-pause-quit" class="btn ghost" type="button">Quit game</button>
+    </div>
+  </div>
+
+  <div id="atlas-detail" class="overlay" hidden>
+    <div class="panel center">
+      <h2 id="ad-name"></h2>
+      <p id="ad-meta" class="muted small"></p>
+      <canvas id="ad-canvas" aria-hidden="true"></canvas>
+      <div class="row">
+        <button id="btn-ad-close" class="btn" type="button">Close</button>
+        <button id="btn-ad-practice" class="btn primary" type="button">Practise</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
 </div>
 </body>
 </html>

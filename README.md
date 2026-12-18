@@ -3,33 +3,62 @@
 **Play it here: https://ivascaflavius.github.io/border-line/**
 
 Draw a country's outline from memory and get scored on how close you got to the real shape.
-Vanilla HTML/CSS/JS, no build step, no network calls beyond its own files. Works with mouse, finger and stylus.
+Vanilla HTML/CSS/JS, no build step, no network calls beyond its own files. Works with mouse, finger and stylus, online or offline.
 
 ## How to play
 
-1. **Play → Game setup.** Pick:
-   - **Mode**
-     - **Classic**: lift and keep drawing as often as you like. Strokes are joined in the order you drew them and the shape closes itself (dashed lines show the joins). You can use **Undo**, **Clear** and **Done**.
-     - **One Stroke**: one continuous line. Lifting your finger, pen or mouse submits it. A very short stroke counts as an accidental tap, so you get another go.
-   - **Difficulty**: Easy (31 large, well-known countries), Medium (82) or Hard (every eligible country, 143).
-   - **Rounds**: 5, 10 or 20. Countries are random, with no repeats in a game.
-   - **Players**: 1–4, pass-and-play, with editable names.
-2. Each round, every player draws the **same** country. A "Pass to …" screen appears between turns, and the next player never sees the previous drawing.
-3. After everyone has drawn, the reveal shows each drawing with the real outline fading in on top, plus the score.
-4. At the end, totals are shown and the winner is highlighted.
+From the menu, **Quick play** repeats your last settings, and **New game** opens the full setup. The first time you play, a three-step intro explains the idea.
 
-### High scores, sound and theme
+### Games
 
-- **High scores**: the top 10 totals are kept for every mode, difficulty and round count (18 tables in all). Every player's total from a finished game is entered, solo or pass-and-play. Open them from the menu or the results screen. Each table can be cleared on its own.
-- **Sound**: short synthesised effects (no audio files) for drawing, submitting, the reveal (more notes for a better score), the results and a new #1. Switch it on or off from the menu, or with the speaker button while drawing. On iPhone, the silent switch also mutes it.
-- **Theme**: Auto (follows the device), Light or Dark, from the menu. The drawing and outline colours change with the theme.
-- **About**: credits for the data and libraries, and how the game was made.
+- **Draw it**: you're given a country's name and draw its outline.
+  - **Classic**: lift and keep drawing as often as you like. Strokes are joined in order and the shape closes itself. Use **Undo**, **Clear** and **Done**.
+  - **One Stroke**: one continuous line. Lifting your finger, pen or mouse submits it.
+- **Guess the Shape**: you see an outline and pick the country from four names. A right answer within 5 seconds scores 100, then 2 points less per extra second (never below 50). A wrong answer scores 0.
+
+### Options
+
+- **Region**: World, Europe, Africa, Americas, or Asia & Oceania.
+- **Difficulty**: Easy (55 big or very recognisable countries), Medium (118) or Hard (all 151). Combined with the region, the setup screen shows how many countries are in the pool.
+- **Help** (Draw it only):
+  - **Memorise first**: the real outline is shown for 3 seconds, then hidden.
+  - **Neighbours**: the surrounding land is shown, and you draw into the gap.
+- **Timer**: off, 30 or 15 seconds per turn. When it runs out, whatever you've drawn is submitted. Switching apps or tabs pauses it.
+- **Rounds**: 5, 10 or 20, with no repeats in a game.
+- **Players**: 1–4, pass-and-play. Each player has a colour. Between turns, a "Pass to …" screen shows the standings, and on Android the phone gives a short vibration. The next player never sees the previous drawing.
+
+### Reveal and results
+
+- **Reveal:** each drawing appears first, then the real outline fades in on top. After that, the **missed land** (red) and the **extra area** (violet) are shaded in, the score counts up, and the two scoring parts (overlap and outline) are shown underneath.
+- **Results:** totals, the winner, a gallery of every round's drawings and a **Share** button. Share produces an image and uses the phone's share sheet, or downloads the image on desktop.
+
+### Atlas, achievements and high scores
+
+- **Atlas:** your best drawing of every country, with how many you've drawn and mastered (80+) overall and per region. Tap a country to see it larger or **practise** it in a one-off round. Practice rounds count for the atlas and achievements, but not for high scores.
+- **Achievements:** 18 of them, covering skill, exploration, modes and pass-and-play, with progress bars. A banner appears when you unlock one.
+- **High scores:** the top 10 for every combination of game (Classic / One Stroke / Guess), difficulty, region and round count. Entries note any help or timer used.
+
+The atlas and achievements belong to the device, so in pass-and-play everyone's drawings count toward them.
+
+### Settings
+
+Sound on/off, and the theme: Auto (follows the device), Light (paper) or Dark (night chart). **How to play** and **About** are in the menu.
 
 ### Playing on a phone or tablet
 
-The layout adapts to phones in portrait and landscape, tablets and desktops. In landscape on a phone, the buttons move to a side column so the canvas uses the full height. For a full-screen, app-like feel, add it to your home screen: in Chrome on Android, use **⋮ → Add to home screen**; in Safari on iPhone or iPad, use **Share → Add to Home Screen**. An internet connection is still needed to load it (there's no offline mode).
+The layout adapts to phones in portrait and landscape, tablets and desktops. In landscape on a phone, the buttons move to a side column so the canvas uses the full height. For a full-screen, app-like feel, add it to your home screen: in Chrome on Android, use **⋮ → Add to home screen**; in Safari on iPhone or iPad, use **Share → Add to Home Screen**. After the first visit it works offline. A small service worker keeps a copy of the game and picks up new versions in the background.
 
-**Mainland only:** only each country's largest landmass counts. For example, the UK is Great Britain, Japan is Honshu and Italy has no Sicily or Sardinia. Size and position don't matter, but orientation does (north is up).
+**Mainland only:** only each country's largest landmass counts. For example, the UK is Great Britain, Japan is Honshu and Italy has no Sicily or Sardinia. Size and position don't matter, but orientation does (north is up). Shapes are true to proportion: each country is projected around its own centre with an equirectangular projection corrected for latitude (not Mercator).
+
+## Which countries are included
+
+Only **UN member states** are included, and only those that can be drawn fairly from the Natural Earth 1:110m data. A member state is left out when:
+- its mainland is too small or too crude at this resolution (under 9 vertices or about 0.4 square degrees), or
+- its largest landmass is less than 65% of its land, which would make "mainland only" misleading (Indonesia, Philippines, Malaysia, New Zealand).
+
+Places in the data that aren't UN member states are never included: Antarctica, Falkland Islands, French Southern Lands, Greenland, Kosovo, Northern Cyprus, New Caledonia, Palestine, Puerto Rico, Somaliland, Taiwan and Western Sahara.
+
+**Borderline makes no political statement.** Including or leaving out a place says nothing about its status. Borders and names are shown exactly as published in the public-domain Natural Earth data. The rules and lists are at the top of `game.js`.
 
 ## Scoring (0–100)
 
@@ -60,34 +89,36 @@ python3 -m http.server 8000
 
 All paths are relative, so it works from a project sub-path. `.nojekyll` skips Jekyll processing.
 
+**Updates and offline mode:** after a deploy, returning players get the new version on their next visit, because the service worker refreshes its copy in the background. If you add or rename files, add them to the `FILES` list in `sw.js` and bump `CACHE` (e.g. `borderline-v3`).
+
 ## Project layout
 
 ```
-index.html      screens (menu → setup → handoff → playing → reveal → results, plus high scores)
-theme-init.js   applies the saved theme before first paint (inline scripts are blocked by the CSP)
-manifest.webmanifest, icons/   home-screen install (name, icons, standalone display)
-style.css
-game.js         geometry, scoring, input, state machine
-data/countries-110m.json        Natural Earth 110m countries (world-atlas 2.0.2)
-vendor/topojson-client.min.js   topojson-client 3.1.0
+index.html            all screens
+style.css             atlas look, light and dark themes
+game.js               geometry, scoring, countries, game modes, atlas, achievements, UI
+theme-init.js         applies the saved theme before first paint (inline scripts are blocked by the CSP)
+sw.js                 offline cache
+manifest.webmanifest, icons/   home-screen install
+data/countries-110m.json       Natural Earth 110m countries (world-atlas 2.0.2)
+vendor/topojson-client.min.js  topojson-client 3.1.0
+vendor/fonts/                  Fraunces heading font (OFL)
 ```
 
-Storage uses `localStorage` only, and every key is prefixed with `borderline:`: `borderline:settings`, `borderline:theme`, `borderline:sound` and `borderline:scores:<mode>:<difficulty>:<rounds>` (top 10).
-
-## Which countries are included
-
-From the Natural Earth 110m data, a country is left out when:
-- its mainland is too small or too crude at this resolution (under 12 vertices or about 1.5 square degrees),
-- its largest landmass is less than 65% of its land, which would make "mainland only" misleading (Indonesia, Philippines, Malaysia, New Zealand), or
-- it isn't a sovereign country you could reasonably be asked to draw (Antarctica, French Southern Lands, Falklands, New Caledonia, Northern Cyprus, Somaliland, Western Sahara).
-
-Greenland is kept because its shape is iconic. Antimeridian crossings are handled by unwrapping longitudes. The Easy and Medium lists are at the top of `game.js`.
+Storage uses `localStorage` only, and every key is prefixed with `borderline:`. The keys are:
+- `settings`
+- `theme`
+- `sound`
+- `introSeen`
+- `atlas`: the best drawing per country
+- `achievements`
+- `scores:<game>:<difficulty>:<rounds>[:<region>]`: the top 10 for each combination
 
 ## Credits
 
 Built by Flavius Ivasca (ivascaflavius@gmail.com) with [Claude Code](https://www.anthropic.com/claude-code), Anthropic's AI coding assistant.
 
-
 - Country shapes: [Natural Earth](https://www.naturalearthdata.com/), public domain.
 - [world-atlas](https://github.com/topojson/world-atlas) by Mike Bostock, ISC licence (`data/world-atlas.LICENSE`).
 - [topojson-client](https://github.com/topojson/topojson-client) by Mike Bostock, ISC licence (`vendor/topojson-client.LICENSE`).
+- [Fraunces](https://github.com/undercasetype/Fraunces) by Undercase Type, SIL Open Font License 1.1 (`vendor/fonts/Fraunces-OFL.txt`).
